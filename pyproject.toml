@@ -1,0 +1,18 @@
+[project]
+name = "chatbot-grounded-retrieval-agent"
+version = "0.1.0"
+description = "Terminal chatbot agent grounded on SQLite database using LangGraph"
+requires-python = ">=3.11"
+dependencies = [
+    "langgraph>=0.4,<1.0",
+    "langchain-openai>=0.3,<1.0",
+    "langchain-core>=0.3,<1.0",
+    "python-dotenv>=1.0,<2.0",
+    "sqlparse>=0.5,<1.0",
+    "rich>=13.0,<14.0",
+    "slack-bolt>=1.18,<2.0",
+]
+
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
