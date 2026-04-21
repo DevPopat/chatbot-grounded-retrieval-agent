@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Northstar Signal — Architecture</title>
+  <meta name="description" content="Interactive architecture diagram for the Northstar Signal retrieval-grounded chatbot." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --bg-raised: #12121a;
+      --bg-card: #161622;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #e4e4e7;
+      --text-muted: #a1a1aa;
+      --text-dim: #71717a;
+      --accent: #7c3aed;
+      --accent-2: #06b6d4;
+      --accent-glow: rgba(124, 58, 237, 0.45);
+      --accent-2-glow: rgba(6, 182, 212, 0.35);
+      --node-bg: #1a1a2a;
+      --node-border: rgba(124, 58, 237, 0.5);
+      --node-border-tool: rgba(6, 182, 212, 0.5);
+      --edge: rgba(255, 255, 255, 0.15);
+      --edge-active: #7c3aed;
+      --particle: #a78bfa;
+      --shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+      --grid-bg: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(124, 58, 237, 0.15), transparent 60%);
+      --glow-strength: 8;
+    }
+    :root[data-theme="light"] {
+      --bg: #fafafa;
+      --bg-raised: #ffffff;
+      --bg-card: #ffffff;
+      --border: rgba(0, 0, 0, 0.08);
+      --border-strong: rgba(0, 0, 0, 0.15);
+      --text: #18181b;
+      --text-muted: #52525b;
+      --text-dim: #71717a;
+      --accent: #6d28d9;
+      --accent-2: #0891b2;
+      --accent-glow: rgba(109, 40, 217, 0.2);
+      --accent-2-glow: rgba(8, 145, 178, 0.18);
+      --node-bg: #ffffff;
+      --node-border: rgba(109, 40, 217, 0.45);
+      --node-border-tool: rgba(8, 145, 178, 0.45);
+      --edge: rgba(0, 0, 0, 0.2);
+      --edge-active: #6d28d9;
+      --particle: #7c3aed;
+      --shadow: 0 6px 24px rgba(0, 0, 0, 0.08);
+      --grid-bg: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(109, 40, 217, 0.08), transparent 60%);
+      --glow-strength: 3;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      transition: background 0.3s, color 0.3s;
+    }
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: var(--grid-bg);
+      pointer-events: none;
+      z-index: 0;
+    }
+    main, header, footer { position: relative; z-index: 1; }
+    code, .mono { font-family: 'JetBrains Mono', monospace; font-size: 0.92em; }
+
+    /* Top nav */
+    .top-nav {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 24px 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .brand {
+      font-weight: 600;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+      color: var(--text-muted);
+    }
+    .theme-toggle {
+      background: var(--bg-raised);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+    .theme-toggle:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+    .theme-toggle svg { width: 18px; height: 18px; }
+    :root[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
+    :root[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
+    :root[data-theme="light"] .theme-toggle .icon-sun { display: none; }
+    :root[data-theme="light"] .theme-toggle .icon-moon { display: block; }
+
+    /* Hero */
+    .hero {
+      max-width: 1280px;
+      margin: 40px auto 80px;
+      padding: 0 32px;
+      text-align: center;
+    }
+    .hero h1 {
+      font-size: clamp(40px, 7vw, 72px);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      margin: 0 0 16px;
+      background: linear-gradient(135deg, var(--text) 0%, var(--accent) 50%, var(--accent-2) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: glow-pulse 4s ease-in-out infinite;
+    }
+    @keyframes glow-pulse {
+      0%, 100% { filter: drop-shadow(0 0 20px var(--accent-glow)); }
+      50% { filter: drop-shadow(0 0 40px var(--accent-glow)); }
+    }
+    .hero .tagline {
+      font-size: clamp(16px, 2vw, 20px);
+      color: var(--text-muted);
+      margin: 0 0 32px;
+      font-weight: 400;
+    }
+    .stack {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .pill {
+      padding: 6px 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      font-size: 13px;
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Section */
+    section.block {
+      max-width: 1280px;
+      margin: 0 auto 100px;
+      padding: 0 32px;
+    }
+    section.block h2 {
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin: 0 0 8px;
+    }
+    section.block .subtitle {
+      color: var(--text-muted);
+      margin: 0 0 32px;
+      font-size: 15px;
+    }
+
+    /* Diagram */
+    .diagram-wrap {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      overflow-x: auto;
+      box-shadow: var(--shadow);
+    }
+    .diagram-svg {
+      width: 100%;
+      min-width: 900px;
+      height: auto;
+      display: block;
+    }
+    .layer-label {
+      fill: var(--text-dim);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .layer-bg {
+      fill: var(--bg-raised);
+      opacity: 0.35;
+      rx: 16;
+      stroke: var(--border);
+      stroke-width: 1;
+    }
+    .node {
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+    .node rect {
+      fill: var(--node-bg);
+      stroke: var(--node-border);
+      stroke-width: 1.5;
+      rx: 10;
+      transition: stroke-width 0.2s, filter 0.2s;
+    }
+    .node[data-kind="tool"] rect { stroke: var(--node-border-tool); }
+    .node[data-kind="data"] rect { stroke: var(--node-border-tool); }
+    .node text.title {
+      fill: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      text-anchor: middle;
+      pointer-events: none;
+    }
+    .node text.sub {
+      fill: var(--text-dim);
+      font-size: 10px;
+      font-family: 'JetBrains Mono', monospace;
+      text-anchor: middle;
+      pointer-events: none;
+    }
+    .node:hover rect,
+    .node.active rect {
+      stroke-width: 2.5;
+      filter: url(#glow);
+    }
+    .node.dim { opacity: 0.35; }
+
+    .edge {
+      fill: none;
+      stroke: var(--edge);
+      stroke-width: 1.5;
+      transition: stroke 0.2s, stroke-width 0.2s, filter 0.2s;
+    }
+    .edge.active {
+      stroke: var(--edge-active);
+      stroke-width: 2.5;
+      filter: url(#glow);
+    }
+    .edge.dim { opacity: 0.2; }
+
+    .particle {
+      fill: var(--particle);
+      filter: url(#glow);
+    }
+
+    /* Tooltip */
+    .svg-tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: var(--bg-raised);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 8px 12px;
+      font-size: 13px;
+      border-radius: 8px;
+      opacity: 0;
+      transition: opacity 0.15s;
+      max-width: 260px;
+      box-shadow: var(--shadow);
+      z-index: 5;
+    }
+    .svg-tooltip.visible { opacity: 1; }
+
+    /* Walkthrough */
+    .walkthrough-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: var(--shadow);
+    }
+    .wt-question {
+      display: flex;
+      gap: 10px;
+      align-items: baseline;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .wt-question .label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+      font-weight: 600;
+    }
+    .wt-question code {
+      background: var(--bg-raised);
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      color: var(--text);
+      flex: 1;
+      min-width: 250px;
+    }
+    .wt-step {
+      min-height: 62px;
+      padding: 16px 18px;
+      background: var(--bg-raised);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      margin-bottom: 14px;
+      font-size: 14px;
+    }
+    .wt-step .step-num {
+      flex-shrink: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .wt-step.idle .step-num {
+      background: var(--bg-card);
+      color: var(--text-dim);
+      border: 1px solid var(--border);
+    }
+    .wt-step .step-text { color: var(--text); }
+    .wt-step.idle .step-text { color: var(--text-dim); }
+
+    .wt-response {
+      margin-top: 18px;
+      padding: 18px;
+      background: linear-gradient(135deg, rgba(124, 58, 237, 0.1), rgba(6, 182, 212, 0.08));
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      font-size: 15px;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.4s, transform 0.4s;
+    }
+    .wt-response.visible { opacity: 1; transform: translateY(0); }
+    .wt-response .label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+      font-weight: 600;
+      font-family: 'JetBrains Mono', monospace;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .wt-controls {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+    .btn {
+      background: var(--accent);
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      font-size: 14px;
+      font-weight: 500;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+    .btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px var(--accent-glow); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+    .btn.secondary {
+      background: var(--bg-raised);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn.secondary:hover { border-color: var(--accent); box-shadow: none; }
+
+    /* Detail panel */
+    .detail-panel {
+      position: fixed;
+      top: 0;
+      right: 0;
+      height: 100vh;
+      width: min(440px, 92vw);
+      background: var(--bg-raised);
+      border-left: 1px solid var(--border-strong);
+      box-shadow: -10px 0 40px rgba(0, 0, 0, 0.3);
+      transform: translateX(100%);
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      z-index: 10;
+      overflow-y: auto;
+      padding: 28px 32px;
+    }
+    .detail-panel.open { transform: translateX(0); }
+    .detail-panel .close-btn {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      width: 36px;
+      height: 36px;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 20px;
+      cursor: pointer;
+      line-height: 1;
+      transition: all 0.2s;
+    }
+    .detail-panel .close-btn:hover { border-color: var(--accent); }
+    .detail-panel .kind-tag {
+      display: inline-block;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .detail-panel h3 {
+      font-size: 22px;
+      font-weight: 600;
+      margin: 0 0 8px;
+      letter-spacing: -0.01em;
+    }
+    .detail-panel .file-path {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--text-dim);
+      margin-bottom: 20px;
+      word-break: break-all;
+    }
+    .detail-panel p { color: var(--text-muted); margin: 0 0 16px; font-size: 14px; }
+    .detail-panel h4 {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+      margin: 20px 0 10px;
+      font-weight: 600;
+    }
+    .detail-panel ul { margin: 0; padding-left: 20px; color: var(--text-muted); font-size: 14px; }
+    .detail-panel ul li { margin-bottom: 6px; }
+    .detail-panel .note {
+      padding: 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 8px;
+      font-size: 13px;
+      color: var(--text);
+      margin-top: 12px;
+    }
+
+    .detail-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.4);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s;
+      z-index: 9;
+    }
+    :root[data-theme="light"] .detail-backdrop { background: rgba(0, 0, 0, 0.15); }
+    .detail-backdrop.visible { opacity: 1; pointer-events: auto; }
+
+    /* Decisions grid */
+    .decision-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+    .decision-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      transition: all 0.2s;
+    }
+    .decision-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 30px var(--accent-glow);
+    }
+    .decision-card .icon {
+      display: inline-flex;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: 600;
+      margin-bottom: 14px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .decision-card h3 {
+      font-size: 16px;
+      font-weight: 600;
+      margin: 0 0 8px;
+      letter-spacing: -0.01em;
+    }
+    .decision-card p {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin: 0;
+      line-height: 1.55;
+    }
+
+    /* Footer */
+    footer {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 40px 32px 60px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--text-dim);
+      font-size: 13px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    footer a {
+      color: var(--text-muted);
+      text-decoration: none;
+      border-bottom: 1px solid transparent;
+      transition: border-color 0.2s, color 0.2s;
+    }
+    footer a:hover { color: var(--accent); border-color: var(--accent); }
+
+    @media (max-width: 640px) {
+      .top-nav, .hero, section.block, footer { padding-left: 20px; padding-right: 20px; }
+      .diagram-wrap { padding: 12px; border-radius: 14px; }
+      section.block { margin-bottom: 64px; }
+      .hero { margin: 20px auto 48px; }
+      .wt-step { font-size: 13px; padding: 12px 14px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <nav class="top-nav">
+      <div class="brand">northstar signal / architecture</div>
+      <button class="theme-toggle" id="theme-toggle" aria-label="Toggle theme">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1>Northstar Signal</h1>
+      <p class="tagline">A retrieval-grounded chatbot over a synthetic B2B dataset</p>
+      <div class="stack">
+        <span class="pill">LangGraph</span>
+        <span class="pill">GPT-4o</span>
+        <span class="pill">SQLite · FTS5</span>
+        <span class="pill">Slack Bolt</span>
+        <span class="pill">Python 3.11+</span>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2>Architecture</h2>
+      <p class="subtitle">Hover a node to highlight its connections · click to open details.</p>
+      <div class="diagram-wrap" style="position: relative;">
+        <svg class="diagram-svg" viewBox="0 0 1400 700" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+              <feGaussianBlur stdDeviation="6" result="blur"/>
+              <feMerge>
+                <feMergeNode in="blur"/>
+                <feMergeNode in="SourceGraphic"/>
+              </feMerge>
+            </filter>
+            <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,0 L10,5 L0,10 Z" fill="context-stroke"/>
+            </marker>
+          </defs>
+
+          <!-- Layer backgrounds -->
+          <rect class="layer-bg" x="30" y="60" width="260" height="540"/>
+          <rect class="layer-bg" x="330" y="60" width="280" height="540"/>
+          <rect class="layer-bg" x="650" y="60" width="300" height="540"/>
+          <rect class="layer-bg" x="990" y="60" width="380" height="540"/>
+
+          <text class="layer-label" x="160" y="88" text-anchor="middle">Interface</text>
+          <text class="layer-label" x="470" y="88" text-anchor="middle">Agent</text>
+          <text class="layer-label" x="800" y="88" text-anchor="middle">Tools</text>
+          <text class="layer-label" x="1180" y="88" text-anchor="middle">Data</text>
+
+          <!-- Edges (drawn before nodes so nodes render on top) -->
+          <!-- interface -> planner -->
+          <path class="edge" id="edge-slack-planner" d="M 280,180 C 320,180 320,220 370,220" marker-end="url(#arrow)"/>
+          <path class="edge" id="edge-terminal-planner" d="M 280,290 C 320,290 320,230 370,230" marker-end="url(#arrow)"/>
+          <!-- planner -> researcher -->
+          <path class="edge" id="edge-planner-researcher" d="M 470,280 L 470,360" marker-end="url(#arrow)"/>
+          <!-- researcher -> tools -->
+          <path class="edge" id="edge-researcher-sql" d="M 570,400 C 610,400 620,230 680,230" marker-end="url(#arrow)"/>
+          <path class="edge" id="edge-researcher-fts" d="M 570,410 L 680,330" marker-end="url(#arrow)"/>
+          <path class="edge" id="edge-researcher-getart" d="M 570,420 C 610,420 620,430 680,430" marker-end="url(#arrow)"/>
+          <!-- tools -> data -->
+          <path class="edge" id="edge-sql-db" d="M 870,230 L 1010,220" marker-end="url(#arrow)"/>
+          <path class="edge" id="edge-fts-fts5" d="M 870,330 L 1010,410" marker-end="url(#arrow)"/>
+          <path class="edge" id="edge-getart-db" d="M 890,430 C 950,430 960,260 1010,250" marker-end="url(#arrow)"/>
+          <!-- response back: researcher -> interface (dashed) -->
+          <path class="edge" id="edge-response-slack" d="M 370,380 C 300,380 310,200 280,190" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+
+          <!-- Interface layer nodes -->
+          <g class="node" data-node="slack" data-kind="interface" transform="translate(100, 150)">
+            <rect width="180" height="60"/>
+            <text class="title" x="90" y="28">Slack Bot</text>
+            <text class="sub" x="90" y="46">socket mode · @mentions</text>
+          </g>
+          <g class="node" data-node="terminal" data-kind="interface" transform="translate(100, 260)">
+            <rect width="180" height="60"/>
+            <text class="title" x="90" y="28">Terminal</text>
+            <text class="sub" x="90" y="46">rich REPL · verbose mode</text>
+          </g>
+
+          <!-- Agent layer nodes -->
+          <g class="node" data-node="planner" data-kind="agent" transform="translate(370, 190)">
+            <rect width="200" height="90"/>
+            <text class="title" x="100" y="36">Query Planner</text>
+            <text class="sub" x="100" y="56">single LLM call</text>
+            <text class="sub" x="100" y="72">→ JSON plan</text>
+          </g>
+          <g class="node" data-node="researcher" data-kind="agent" transform="translate(370, 360)">
+            <rect width="200" height="100"/>
+            <text class="title" x="100" y="34">Researcher</text>
+            <text class="sub" x="100" y="54">ReAct agent</text>
+            <text class="sub" x="100" y="70">tool ⟷ reason loop</text>
+            <text class="sub" x="100" y="86">recursion_limit: 25</text>
+          </g>
+
+          <!-- Tools layer nodes -->
+          <g class="node" data-node="execute_sql" data-kind="tool" transform="translate(680, 200)">
+            <rect width="190" height="60"/>
+            <text class="title" x="95" y="28">execute_sql</text>
+            <text class="sub" x="95" y="46">sqlparse-validated SELECT</text>
+          </g>
+          <g class="node" data-node="fts_search" data-kind="tool" transform="translate(680, 300)">
+            <rect width="190" height="60"/>
+            <text class="title" x="95" y="28">fts_search</text>
+            <text class="sub" x="95" y="46">BM25 · snippets · filters</text>
+          </g>
+          <g class="node" data-node="get_artifact" data-kind="tool" transform="translate(680, 400)">
+            <rect width="210" height="60"/>
+            <text class="title" x="105" y="28">get_artifact_content</text>
+            <text class="sub" x="105" y="46">full document fetch</text>
+          </g>
+
+          <!-- Data layer nodes -->
+          <g class="node" data-node="sqlite" data-kind="data" transform="translate(1010, 190)">
+            <rect width="340" height="130"/>
+            <text class="title" x="170" y="28">SQLite (read-only)</text>
+            <text class="sub" x="170" y="52">scenarios · customers · products</text>
+            <text class="sub" x="170" y="70">competitors · artifacts · implementations</text>
+            <text class="sub" x="170" y="96">URI mode: ?mode=ro</text>
+            <text class="sub" x="170" y="114">50 scenarios · ~250 artifacts</text>
+          </g>
+          <g class="node" data-node="fts5" data-kind="data" transform="translate(1010, 380)">
+            <rect width="340" height="70"/>
+            <text class="title" x="170" y="30">artifacts_fts</text>
+            <text class="sub" x="170" y="50">FTS5 virtual · title · summary · content_text</text>
+          </g>
+        </svg>
+        <div class="svg-tooltip" id="tooltip"></div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2>Watch a query</h2>
+      <p class="subtitle">A live trace of how one question travels through the system.</p>
+      <div class="walkthrough-card">
+        <div class="wt-question">
+          <span class="label">User asks:</span>
+          <code>What's the approved live patch window for Verdant Bay?</code>
+        </div>
+        <div id="wt-steps"></div>
+        <div class="wt-response" id="wt-response">
+          <span class="label">Final Answer</span>
+          <span id="wt-response-text">2026-03-24 from 02:00 to 04:00 local time.</span>
+        </div>
+        <div class="wt-controls">
+          <button class="btn" id="play-btn">▶ Play walkthrough</button>
+          <button class="btn secondary" id="replay-btn" style="display: none;">↻ Replay</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2>Design decisions</h2>
+      <p class="subtitle">The non-obvious choices that shape how this thing behaves.</p>
+      <div class="decision-grid">
+        <div class="decision-card">
+          <div class="icon">01</div>
+          <h3>Two-node graph, not one</h3>
+          <p>The planner runs alone so it can hold the full entity list in its prompt without polluting the researcher's context. The researcher stays lean and task-focused.</p>
+        </div>
+        <div class="decision-card">
+          <div class="icon">02</div>
+          <h3>ReAct for the researcher</h3>
+          <p>Data retrieval is naturally iterative: find candidates, read one, decide if you need more. ReAct's think-act-observe loop maps cleanly onto that.</p>
+        </div>
+        <div class="decision-card">
+          <div class="icon">03</div>
+          <h3>Trim context between turns</h3>
+          <p>After each turn, state is collapsed to just user messages and final answers. Tool traces are dropped — it prevents "lost in the middle" attention drift on long sessions.</p>
+        </div>
+        <div class="decision-card">
+          <div class="icon">04</div>
+          <h3>Slack threads as persistence</h3>
+          <p>Instead of a database, multi-turn state lives in Slack itself. On cache miss (e.g., bot restart), history is rebuilt from <code>conversations.replies</code>.</p>
+        </div>
+        <div class="decision-card">
+          <div class="icon">05</div>
+          <h3>Read-only SQL, validated</h3>
+          <p>The connection opens with <code>?mode=ro</code>. Queries are parsed with <code>sqlparse</code>, blocked on DML/DDL keywords, and capped at <code>LIMIT 50</code>.</p>
+        </div>
+        <div class="decision-card">
+          <div class="icon">06</div>
+          <h3>Planner outputs JSON</h3>
+          <p>Structured arrays for customers, products, competitors — the researcher never has to re-resolve an entity by name mid-search. Multi-entity questions just work.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <aside class="detail-panel" id="detail-panel">
+    <button class="close-btn" id="close-detail" aria-label="Close">×</button>
+    <div id="panel-content"></div>
+  </aside>
+  <div class="detail-backdrop" id="detail-backdrop"></div>
+
+  <footer>
+    <span>Built for the Northstar Signal take-home project</span>
+    <a href="https://github.com/DevPopat/chatbot-grounded-retrieval-agent" target="_blank" rel="noopener">View on GitHub →</a>
+  </footer>
+
+  <script>
+    // ============ Theme toggle ============
+    const root = document.documentElement;
+    const themeKey = 'northstar-theme';
+    const saved = localStorage.getItem(themeKey);
+    if (saved) {
+      root.setAttribute('data-theme', saved);
+    } else if (window.matchMedia('(prefers-color-scheme: light)').matches) {
+      root.setAttribute('data-theme', 'light');
+    }
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      localStorage.setItem(themeKey, next);
+    });
+
+    // ============ Node tooltips ============
+    const tooltips = {
+      slack: 'Slack Bot — Socket Mode, listens for @mentions, replies in threads.',
+      terminal: 'Terminal — Rich-based REPL for local development and testing.',
+      planner: 'Query Planner — single LLM call that resolves entity names and outputs a JSON research plan.',
+      researcher: 'Researcher — ReAct agent that calls tools iteratively until it can answer.',
+      execute_sql: 'execute_sql — parameterized, read-only SQL with statement validation.',
+      fts_search: 'fts_search — BM25-ranked full-text search with optional WHERE filters.',
+      get_artifact: 'get_artifact_content — fetches the complete text of an artifact by ID.',
+      sqlite: 'SQLite — relational source of truth, opened read-only.',
+      fts5: 'artifacts_fts — FTS5 virtual table indexing title, summary, and content_text.',
+    };
+
+    const tooltip = document.getElementById('tooltip');
+    const diagramWrap = tooltip.parentElement;
+    document.querySelectorAll('.node').forEach(node => {
+      node.addEventListener('mouseenter', e => {
+        const id = node.dataset.node;
+        tooltip.textContent = tooltips[id] || '';
+        tooltip.classList.add('visible');
+        highlightConnections(id);
+      });
+      node.addEventListener('mousemove', e => {
+        const rect = diagramWrap.getBoundingClientRect();
+        tooltip.style.left = (e.clientX - rect.left + 12) + 'px';
+        tooltip.style.top = (e.clientY - rect.top + 12) + 'px';
+      });
+      node.addEventListener('mouseleave', () => {
+        tooltip.classList.remove('visible');
+        clearHighlights();
+      });
+      node.addEventListener('click', () => openDetail(node.dataset.node));
+    });
+
+    // ============ Edge adjacency ============
+    const adjacency = {
+      slack: ['edge-slack-planner', 'edge-response-slack'],
+      terminal: ['edge-terminal-planner'],
+      planner: ['edge-slack-planner', 'edge-terminal-planner', 'edge-planner-researcher'],
+      researcher: ['edge-planner-researcher', 'edge-researcher-sql', 'edge-researcher-fts', 'edge-researcher-getart', 'edge-response-slack'],
+      execute_sql: ['edge-researcher-sql', 'edge-sql-db'],
+      fts_search: ['edge-researcher-fts', 'edge-fts-fts5'],
+      get_artifact: ['edge-researcher-getart', 'edge-getart-db'],
+      sqlite: ['edge-sql-db', 'edge-getart-db'],
+      fts5: ['edge-fts-fts5'],
+    };
+
+    function highlightConnections(nodeId) {
+      const edgeIds = adjacency[nodeId] || [];
+      document.querySelectorAll('.edge').forEach(e => {
+        if (edgeIds.includes(e.id)) e.classList.add('active');
+        else e.classList.add('dim');
+      });
+      document.querySelectorAll('.node').forEach(n => {
+        if (n.dataset.node !== nodeId) n.classList.add('dim');
+      });
+    }
+    function clearHighlights() {
+      document.querySelectorAll('.edge').forEach(e => { e.classList.remove('active'); e.classList.remove('dim'); });
+      document.querySelectorAll('.node').forEach(n => n.classList.remove('dim'));
+    }
+
+    // ============ Detail panel ============
+    const details = {
+      slack: {
+        kind: 'Interface',
+        title: 'Slack Bot',
+        file: 'src/slack_interface.py',
+        summary: 'Runs in Socket Mode so the bot can sit behind a firewall with no public HTTP endpoint. Listens for <code>app_mention</code> events and replies in the message thread so follow-ups stay threaded.',
+        responsibilities: [
+          'Strip <code>&lt;@BOT_ID&gt;</code> mentions before passing the message to the agent',
+          'Post a "Thinking…" placeholder and update it with the final answer (chat.update) so users see progress',
+          'Convert standard Markdown (<code>###</code>, <code>**bold**</code>, links) to Slack <em>mrkdwn</em>',
+          'Rebuild conversation state from <code>conversations.replies</code> when cache is cold (e.g., after restart)',
+          'Split messages that exceed Slack\'s 4000-char limit on newline boundaries',
+        ],
+        note: 'Slack threads <em>are</em> the persistence layer. No DB writes, no Redis — just the thread history itself.',
+      },
+      terminal: {
+        kind: 'Interface',
+        title: 'Terminal REPL',
+        file: 'src/chat_interface.py',
+        summary: 'A Rich-based interactive chat loop for local development. Verbose mode streams the planner\'s output and every tool call as they happen.',
+        responsibilities: [
+          '<code>verbose</code> mode shows the research plan card + each tool invocation + truncated tool results',
+          '<code>quiet</code> mode shows only a spinner and the final Markdown-rendered answer',
+          'Runtime commands: <code>clear</code> (reset conversation), <code>verbose</code> (toggle), <code>quit</code>',
+          'Same <code>trim_to_conversation_turns</code> state hygiene as Slack between turns',
+        ],
+      },
+      planner: {
+        kind: 'Agent node',
+        title: 'Query Planner',
+        file: 'src/graph.py · src/prompts.py',
+        summary: 'A single LLM call with no tools. Its prompt embeds the full customer / product / competitor catalog loaded from the database at startup, so it can resolve informal names ("Verdant Bay", "MapleHarvest Quebec") to exact IDs deterministically.',
+        responsibilities: [
+          'Match customer / product / competitor mentions to canonical IDs',
+          'Map the question\'s intent to one of 8 canonical pain points (semantic match, not keyword list)',
+          'Choose short 1–2 word FTS terms (long phrases break FTS5 relevance)',
+          'Emit structured JSON with resolved IDs, pain points, artifact types, and a strategy string',
+        ],
+        note: 'Keeping the entity catalog here (not inside the researcher) means the researcher\'s context stays lean across turns.',
+      },
+      researcher: {
+        kind: 'Agent node',
+        title: 'Researcher (ReAct)',
+        file: 'src/graph.py · src/prompts.py',
+        summary: 'A LangGraph <code>create_react_agent</code> with three tools. Reads the planner\'s JSON plan, then loops: decide → call tool → observe → repeat, until it has enough evidence to answer.',
+        responsibilities: [
+          'Follow the planner\'s resolved IDs directly (no re-resolving names)',
+          'Prefer JOINs over sequential queries (efficiency rule in prompt)',
+          'Always fetch full artifact content for DETAIL questions — never answer from snippets',
+          'Quote exact dates, commands, and field names in responses',
+          'Stop once the answer is found (no "just-in-case" follow-up searches)',
+        ],
+        note: '<code>recursion_limit=25</code> caps tool-call depth so a broken plan can\'t run forever.',
+      },
+      execute_sql: {
+        kind: 'Tool',
+        title: 'execute_sql',
+        file: 'src/tools.py · src/sql_security.py',
+        summary: 'Read-only SQL for analytical questions: counts, aggregations, joins, filtering. Returns JSON rows.',
+        responsibilities: [
+          'Parse with <code>sqlparse</code> and accept only <code>SELECT</code> / <code>WITH … SELECT</code>',
+          'Block DDL / DML keywords (<code>INSERT</code>, <code>UPDATE</code>, <code>DROP</code>, <code>ATTACH</code>, …) even in comments',
+          'Cap <code>LIMIT</code> at 50; add one automatically if missing',
+          'Friendly error messages on syntax or security violations',
+        ],
+      },
+      fts_search: {
+        kind: 'Tool',
+        title: 'fts_search',
+        file: 'src/tools.py',
+        summary: 'Full-text search over artifacts using FTS5. Returns a BM25-ranked list of artifact IDs with ~12-word snippets.',
+        responsibilities: [
+          'Parameterized <code>MATCH ?</code> — the match expression never interpolates into SQL text',
+          'Optional <code>filters</code> clause (e.g., <code>a.customer_id = \'cus_…\'</code>) validated through the same SQL security layer',
+          'BM25 ranking so most-relevant artifacts come first',
+          'Snippet markup uses <code>&lt;&lt; &gt;&gt;</code> delimiters so the researcher can spot matched terms',
+        ],
+      },
+      get_artifact: {
+        kind: 'Tool',
+        title: 'get_artifact_content',
+        file: 'src/tools.py',
+        summary: 'Fetches the full text of one artifact by ID. The researcher calls this after FTS identifies a candidate.',
+        responsibilities: [
+          'Single-row lookup by <code>artifact_id</code>',
+          'Returns the complete document — exact dates, commands, field mappings',
+          'Never summarized — the answer-extraction step is the LLM\'s job',
+        ],
+        note: 'FTS snippets are deliberately short. The system relies on this tool for precision.',
+      },
+      sqlite: {
+        kind: 'Data',
+        title: 'SQLite (read-only)',
+        file: 'src/db.py · synthetic_startup.sqlite',
+        summary: 'The relational backbone: 50 scenarios, each with 1 customer, 1 product, 1 competitor, 1 implementation plan, and 5 artifacts. Denormalized IDs on <code>artifacts</code> simplify filtering.',
+        responsibilities: [
+          'Connection opens with <code>?mode=ro</code> URI so DML at the driver level is impossible',
+          'Row factory returns dict-like rows for ergonomic JSON serialization',
+          'DB path configurable via <code>DB_PATH</code> env var',
+        ],
+      },
+      fts5: {
+        kind: 'Data',
+        title: 'artifacts_fts',
+        file: 'synthetic_startup.sqlite (FTS5 virtual table)',
+        summary: 'FTS5 virtual table indexing <code>title</code>, <code>summary</code>, and <code>content_text</code> from the <code>artifacts</code> table.',
+        responsibilities: [
+          'Linked to <code>artifacts</code> via <code>artifact_id</code> (UNINDEXED)',
+          'Exposes BM25 scoring and snippet/<code>snippet()</code> highlighting',
+          'Supports column-scoped queries (<code>title:word</code>) and phrase/prefix operators',
+        ],
+      },
+    };
+
+    const panel = document.getElementById('detail-panel');
+    const backdrop = document.getElementById('detail-backdrop');
+    const panelContent = document.getElementById('panel-content');
+
+    function openDetail(nodeId) {
+      const d = details[nodeId];
+      if (!d) return;
+      panelContent.innerHTML = `
+        <span class="kind-tag">${d.kind}</span>
+        <h3>${d.title}</h3>
+        <div class="file-path">${d.file}</div>
+        <p>${d.summary}</p>
+        <h4>What it does</h4>
+        <ul>${d.responsibilities.map(r => `<li>${r}</li>`).join('')}</ul>
+        ${d.note ? `<div class="note">${d.note}</div>` : ''}
+      `;
+      panel.classList.add('open');
+      backdrop.classList.add('visible');
+    }
+    function closeDetail() {
+      panel.classList.remove('open');
+      backdrop.classList.remove('visible');
+    }
+    document.getElementById('close-detail').addEventListener('click', closeDetail);
+    backdrop.addEventListener('click', closeDetail);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDetail(); });
+
+    // ============ Walkthrough animation ============
+    const walkthroughSteps = [
+      { node: 'slack', edge: null, label: 'User sends the question in Slack.' },
+      { node: 'planner', edge: 'edge-slack-planner', label: 'Planner resolves "Verdant Bay" → <code>cus_b430f59e0caf</code> and emits a JSON plan.' },
+      { node: 'researcher', edge: 'edge-planner-researcher', label: 'Researcher reads the plan: strategy = FTS for "patch window", filter to Verdant Bay.' },
+      { node: 'fts_search', edge: 'edge-researcher-fts', label: 'Calls <code>fts_search(match="patch", filters="a.customer_id=cus_…")</code>.' },
+      { node: 'fts5', edge: 'edge-fts-fts5', label: 'artifacts_fts returns BM25-ranked candidates. Top hit: <code>art_live_patch_runbook</code>.' },
+      { node: 'researcher', edge: 'edge-fts-fts5', label: 'Researcher sees a promising snippet but needs the full text for exact times.', reverse: true },
+      { node: 'get_artifact', edge: 'edge-researcher-getart', label: 'Calls <code>get_artifact_content("art_live_patch_runbook")</code>.' },
+      { node: 'sqlite', edge: 'edge-getart-db', label: 'SQLite returns the full document — complete with the approved window.' },
+      { node: 'researcher', edge: 'edge-getart-db', label: 'Researcher extracts the exact patch window and composes the answer.', reverse: true },
+      { node: 'slack', edge: 'edge-response-slack', label: 'Answer posted back in the Slack thread.' },
+    ];
+
+    const svg = document.querySelector('.diagram-svg');
+    const stepsContainer = document.getElementById('wt-steps');
+    const responseEl = document.getElementById('wt-response');
+    const playBtn = document.getElementById('play-btn');
+    const replayBtn = document.getElementById('replay-btn');
+
+    // Pre-render step rows (all idle initially)
+    function renderStepRows() {
+      stepsContainer.innerHTML = walkthroughSteps.map((s, i) => `
+        <div class="wt-step idle" data-step-row="${i}">
+          <div class="step-num">${String(i + 1).padStart(2, '0')}</div>
+          <div class="step-text">${s.label}</div>
+        </div>
+      `).join('');
+    }
+    renderStepRows();
+
+    // Get center of a node (in SVG viewBox coordinates)
+    function nodeCenter(nodeId) {
+      const node = svg.querySelector(`[data-node="${nodeId}"]`);
+      if (!node) return { x: 0, y: 0 };
+      const transform = node.getAttribute('transform');
+      const match = transform && transform.match(/translate\(([^,]+),\s*([^)]+)\)/);
+      const tx = match ? parseFloat(match[1]) : 0;
+      const ty = match ? parseFloat(match[2]) : 0;
+      const rect = node.querySelector('rect');
+      const w = parseFloat(rect.getAttribute('width'));
+      const h = parseFloat(rect.getAttribute('height'));
+      return { x: tx + w / 2, y: ty + h / 2 };
+    }
+
+    // Viewport-position of a viewBox point (for placing response bubble etc — not needed, we keep particle in SVG)
+    function createParticle() {
+      let p = svg.querySelector('#walkthrough-particle');
+      if (!p) {
+        p = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        p.setAttribute('id', 'walkthrough-particle');
+        p.setAttribute('r', '7');
+        p.setAttribute('class', 'particle');
+        svg.appendChild(p);
+      }
+      return p;
+    }
+
+    function animateParticle(from, to, duration) {
+      return new Promise(resolve => {
+        const p = createParticle();
+        p.setAttribute('cx', from.x);
+        p.setAttribute('cy', from.y);
+        const start = performance.now();
+        function frame(now) {
+          const t = Math.min(1, (now - start) / duration);
+          const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+          const x = from.x + (to.x - from.x) * eased;
+          const y = from.y + (to.y - from.y) * eased;
+          p.setAttribute('cx', x);
+          p.setAttribute('cy', y);
+          if (t < 1) requestAnimationFrame(frame);
+          else resolve();
+        }
+        requestAnimationFrame(frame);
+      });
+    }
+
+    function clearActive() {
+      document.querySelectorAll('.node.active').forEach(n => n.classList.remove('active'));
+      document.querySelectorAll('.edge.active').forEach(e => e.classList.remove('active'));
+    }
+
+    function markStepActive(i) {
+      stepsContainer.querySelectorAll('.wt-step').forEach(el => el.classList.add('idle'));
+      const row = stepsContainer.querySelector(`[data-step-row="${i}"]`);
+      if (row) {
+        row.classList.remove('idle');
+        row.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    async function runWalkthrough() {
+      playBtn.disabled = true;
+      replayBtn.style.display = 'none';
+      responseEl.classList.remove('visible');
+      renderStepRows();
+      clearActive();
+
+      let prevNode = walkthroughSteps[0].node;
+      // Start by lighting up the first node
+      markStepActive(0);
+      const firstEl = svg.querySelector(`[data-node="${prevNode}"]`);
+      if (firstEl) firstEl.classList.add('active');
+      await wait(900);
+
+      for (let i = 1; i < walkthroughSteps.length; i++) {
+        const step = walkthroughSteps[i];
+        markStepActive(i);
+        if (step.edge) {
+          const edge = document.getElementById(step.edge);
+          if (edge) edge.classList.add('active');
+        }
+        const from = nodeCenter(prevNode);
+        const to = nodeCenter(step.node);
+        await animateParticle(from, to, 900);
+        // Clear previous active node, light up new one
+        document.querySelectorAll('.node.active').forEach(n => n.classList.remove('active'));
+        const targetEl = svg.querySelector(`[data-node="${step.node}"]`);
+        if (targetEl) targetEl.classList.add('active');
+        await wait(550);
+        prevNode = step.node;
+      }
+
+      // Fade out particle and show response
+      const p = svg.querySelector('#walkthrough-particle');
+      if (p) p.remove();
+      responseEl.classList.add('visible');
+      replayBtn.style.display = 'inline-flex';
+      playBtn.disabled = false;
+    }
+
+    function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+    playBtn.addEventListener('click', runWalkthrough);
+    replayBtn.addEventListener('click', runWalkthrough);
+  </script>
+</body>
+</html>
