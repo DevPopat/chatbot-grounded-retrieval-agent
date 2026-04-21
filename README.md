@@ -89,3 +89,7 @@ Terminal commands:
 - `verbose` — toggle verbose mode
 - `clear` — reset conversation
 - `quit` — exit
+
+## Video demo
+
+https://github.com/devpopat/chatbot-grounded-retrieval-agent/raw/main/docs/video_demo.mp4
