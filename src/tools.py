@@ -1,12 +1,38 @@
 """LangChain tool definitions for the chatbot agent."""
 
 import json
+import re
 
 from langchain_core.tools import tool
 
 from src.config import MAX_LIMIT
 from src.db import execute_query, get_connection
 from src.sql_security import validate_query, SecurityError
+
+
+def _auto_quote_hyphenated(match_expr: str) -> str:
+    """Wrap hyphenated identifiers in double quotes for FTS5 compatibility.
+
+    FTS5's default tokenizer splits on hyphens, but its query parser treats a
+    bare hyphenated token like SI-SCHEMA-REG as `SI - SCHEMA - REG`, where
+    SCHEMA is parsed as a column filter and fails with "no such column: SCHEMA".
+    Quoting the token makes FTS5 treat it as a phrase of the split subtokens.
+    """
+    placeholders: list[str] = []
+
+    def _save(m: re.Match) -> str:
+        placeholders.append(m.group(0))
+        return f"\x00Q{len(placeholders) - 1}\x00"
+
+    expr = re.sub(r'"[^"]*"', _save, match_expr)
+    expr = re.sub(
+        r"\b([A-Za-z0-9_]+(?:-[A-Za-z0-9_]+)+)\b",
+        r'"\1"',
+        expr,
+    )
+    for i, saved in enumerate(placeholders):
+        expr = expr.replace(f"\x00Q{i}\x00", saved)
+    return expr
 
 
 @tool
@@ -57,6 +83,7 @@ def fts_search(
         Ranked list of matching artifacts with snippets, or an error message.
     """
     limit = min(max(1, limit), MAX_LIMIT)
+    match_expression = _auto_quote_hyphenated(match_expression)
 
     where_clause = ""
     if filters:
