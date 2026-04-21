@@ -2,6 +2,8 @@
 
 A retrieval-grounded chatbot for Northstar Signal's customer data, built with LangGraph and OpenAI GPT-4o. Supports both Slack and terminal interfaces.
 
+![Northstar Signal](docs/NorthStart_icon.png)
+
 **→ [Interactive architecture diagram](https://devpopat.github.io/chatbot-grounded-retrieval-agent/)**
 
 The agent uses a 2-node architecture:
